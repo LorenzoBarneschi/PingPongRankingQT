@@ -12,7 +12,15 @@ const oracleRef = collection(db, "oracle");
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch(e) {} };
+const reducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const buzz = ms => {
+  if (reducedMotion()) return;
+  try { if (navigator.vibrate && navigator.vibrate(ms)) return; } catch(e) {}
+  // iOS Safari non espone navigator.vibrate: fallback visivo leggero, nessun suono invasivo.
+  document.body.classList.add("tap-pulse");
+  clearTimeout(document.body._tapPulse);
+  document.body._tapPulse = setTimeout(() => document.body.classList.remove("tap-pulse"), 180);
+};
 let players = [], matches = [], tours = [], oracleAnalyses = [];
 let activeTour = null, currentBracketMatch = null, chart = null;
 let busy = false, lastPair = null;
@@ -251,9 +259,11 @@ function openPlayerSheet(id) {
   const [title, bg] = epicTitle(p);
   const pos = rankedPlayers().findIndex(x => x.id === id) + 1;
   const oracleLine = latestOracle()?.players?.find(x => x.name && p.name.toLowerCase().includes(String(x.name).toLowerCase().replace(/[^\p{L}]/gu,"")))?.comment;
+  const playedCount = rankedPlayers().filter(x => (x.wins||0)+(x.losses||0) > 0).length;
+  const auraClass = !s.tot ? "" : pos === 1 ? "gold" : pos === 2 ? "silver" : pos === 3 ? "bronze" : (pos === playedCount && playedCount >= 4 ? "last" : "");
   $("sheet-body").innerHTML = `
     <div class="sheet-hero">
-      ${p.photo ? `<img class="sheet-photo" src="${esc(p.photo)}" alt="">` : `<span class="sheet-photo fallback">${esc((p.name||"?").replace(/[^\p{L}\p{N}]/gu,"").charAt(0).toUpperCase() || "?")}</span>`}
+      ${p.photoCutout ? `<div class="cutout-wrap ${auraClass}"><img class="cutout-photo" src="${esc(p.photoCutout)}" alt="Figura scontornata di ${esc(p.name)}"></div>` : p.photo ? `<img class="sheet-photo" src="${esc(p.photo)}" alt="">` : `<span class="sheet-photo fallback">${esc((p.name||"?").replace(/[^\p{L}\p{N}]/gu,"").charAt(0).toUpperCase() || "?")}</span>`}
       <h3 id="sheet-name">${esc(p.name)}</h3>
       <span class="badge" style="background:${bg}">${esc(title)}</span>
       <p class="hint">${s.tot ? pos + "° in classifica" : "Non ha ancora giocato"} · ${Math.round(p.rating)} punti Elo</p>
@@ -270,10 +280,10 @@ function openPlayerSheet(id) {
     <label for="sheet-photo-input">Foto giocatore (galleria o fotocamera)</label>
     <input id="sheet-photo-input" type="file" accept="image/*">
     <div class="row">
-      ${p.photo ? `<button class="danger" id="sheet-photo-remove" type="button">Rimuovi foto</button>` : ""}
+      ${p.photo || p.photoCutout ? `<button class="danger" id="sheet-photo-remove" type="button">Rimuovi foto</button>` : ""}
       <button class="secondary" id="sheet-stats" type="button" style="flex:1">Vedi statistiche</button>
     </div>
-    <p class="hint">Chiunque abbia il link può cambiare o rimuovere le foto dei giocatori.</p>`;
+    <p class="hint">La foto viene ridotta, compressa e scontornata sul telefono prima del salvataggio; se lo scontorno non riesce resta la foto circolare. Chiunque abbia il link può cambiare o rimuovere le foto dei giocatori.</p>`;
   $("player-sheet").hidden = false;
   $("sheet-stats").addEventListener("click", () => {
     $("player-sheet").hidden = true;
@@ -284,38 +294,126 @@ function openPlayerSheet(id) {
   input.addEventListener("change", async () => {
     const file = input.files?.[0]; if (!file) return;
     try {
-      const dataUrl = await compressPhoto(file);
+      toast("Preparo e scontorno la foto…");
+      const img = await loadPhotoImage(file);
+      const dataUrl = compressPhotoImage(img);
+      const cutout = await makeCutout(img);
       await runTransaction(db, async tx => {
         const ref = doc(db, "players", id);
         const snap = await tx.get(ref);
         if (!snap.exists()) throw new Error("Giocatore non trovato");
-        tx.update(ref, { photo: dataUrl });
+        tx.update(ref, { photo: dataUrl, photoCutout: cutout || null });
       });
-      toast("Foto aggiornata."); buzz(20);
+      toast(cutout ? "Foto scontornata salvata." : "Foto salvata, scontorno non riuscito: resta il cerchio."); buzz(20);
       setTimeout(() => openPlayerSheet(id), 350);
     } catch(e) { toast("Foto non salvata: " + e.message); }
   });
   $("sheet-photo-remove")?.addEventListener("click", async () => {
     if (!await confirmBox("Rimuovere la foto?", "La foto di " + p.name + " verrà tolta dalla scheda e dalla classifica.", "Rimuovi")) return;
-    await runTransaction(db, async tx => tx.update(doc(db, "players", id), { photo: null }));
+    await runTransaction(db, async tx => tx.update(doc(db, "players", id), { photo: null, photoCutout: null }));
     toast("Foto rimossa."); setTimeout(() => openPlayerSheet(id), 350);
   });
 }
 $("sheet-close").addEventListener("click", () => $("player-sheet").hidden = true);
 $("player-sheet").addEventListener("click", e => { if (e.target.id === "player-sheet") $("player-sheet").hidden = true; });
-function compressPhoto(file) {
+function loadPhotoImage(file) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => {
-      const side = Math.min(img.width, img.height);
-      const c = document.createElement("canvas"); c.width = c.height = 256;
-      c.getContext("2d").drawImage(img, (img.width-side)/2, (img.height-side)/2, side, side, 0, 0, 256, 256);
-      URL.revokeObjectURL(img.src);
-      resolve(c.toDataURL("image/jpeg", 0.82));
-    };
+    img.onload = () => resolve(img);
     img.onerror = reject;
     img.src = URL.createObjectURL(file);
   });
+}
+function compressPhotoImage(img) {
+  const side = Math.min(img.width, img.height);
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  c.getContext("2d").drawImage(img, (img.width-side)/2, (img.height-side)/2, side, side, 0, 0, 256, 256);
+  return c.toDataURL("image/jpeg", 0.82);
+}
+/* Scontorno persona sul telefono come Spikeball: MediaPipe, ripiego BodyPix, poi foto circolare.
+   Gira solo quando l'utente carica una foto nuova: nessun dato esistente viene alterato. */
+const scriptCache = {}; let bodyPixNet = null, segmentQueue = Promise.resolve();
+function loadScript(src) {
+  if (!scriptCache[src]) scriptCache[src] = new Promise((res, rej) => {
+    const sc = document.createElement("script"); sc.src = src; sc.crossOrigin = "anonymous";
+    sc.onload = res; sc.onerror = () => rej(new Error("script")); document.head.appendChild(sc);
+  });
+  return scriptCache[src];
+}
+function withTimeout(promise, ms) { return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]); }
+function sourceCanvas(img, max = 640) {
+  const scale = Math.min(1, max / Math.max(img.width, img.height));
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.round(img.width * scale)); cv.height = Math.max(1, Math.round(img.height * scale));
+  cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); return cv;
+}
+function maskToCutout(source, mask) {
+  const w = source.width, h = source.height, mc = document.createElement("canvas"); mc.width = w; mc.height = h;
+  const mctx = mc.getContext("2d");
+  if (mask && mask.data && mask.width) {
+    const t = document.createElement("canvas"); t.width = mask.width; t.height = mask.height;
+    const imgData = new ImageData(mask.width, mask.height);
+    for (let i = 0; i < mask.data.length; i++) { const v = mask.data[i] ? 255 : 0; imgData.data[i*4] = v; imgData.data[i*4+1] = v; imgData.data[i*4+2] = v; imgData.data[i*4+3] = 255; }
+    t.getContext("2d").putImageData(imgData, 0, 0); mctx.drawImage(t, 0, 0, w, h);
+  } else mctx.drawImage(mask, 0, 0, w, h);
+  const md = mctx.getImageData(0, 0, w, h), alpha = new ImageData(w, h); let transparent = 0;
+  for (let i = 0; i < md.data.length; i += 4) if (md.data[i+3] < 200) transparent++;
+  const useAlpha = transparent > w * h * .03; let covered = 0, minX = w, minY = h, maxX = 0, maxY = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4; const v = useAlpha ? md.data[i+3] : md.data[i];
+    alpha.data[i] = 255; alpha.data[i+1] = 255; alpha.data[i+2] = 255; alpha.data[i+3] = v;
+    if (v > 40) { covered++; if (x < minX) minX = x; if (y < minY) minY = y; if (x > maxX) maxX = x; if (y > maxY) maxY = y; }
+  }
+  const coverage = covered / (w * h);
+  if (coverage < .025 || coverage > .94 || maxX <= minX || maxY <= minY) return "";
+  const ac = document.createElement("canvas"); ac.width = w; ac.height = h; ac.getContext("2d").putImageData(alpha, 0, 0);
+  const out = document.createElement("canvas"); out.width = w; out.height = h; const octx = out.getContext("2d");
+  octx.drawImage(source, 0, 0); octx.globalCompositeOperation = "destination-in";
+  try { octx.filter = "blur(1.6px)"; } catch(e) {}
+  octx.drawImage(ac, 0, 0); octx.filter = "none";
+  const pad = Math.round(Math.max(w, h) * .035);
+  minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad); maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+  const cw = maxX - minX + 1, ch = maxY - minY + 1;
+  for (const maxSide of [420, 340, 280]) {
+    const scale = Math.min(1, maxSide / Math.max(cw, ch));
+    const cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(cw * scale)); cv.height = Math.max(1, Math.round(ch * scale));
+    cv.getContext("2d").drawImage(out, minX, minY, cw, ch, 0, 0, cv.width, cv.height);
+    for (const [type, q] of [["image/webp", .86], ["image/webp", .76], ["image/png", undefined]]) {
+      const data = cv.toDataURL(type, q);
+      if (data.startsWith("data:" + type) && data.length < 300000) return data;
+    }
+  }
+  return "";
+}
+async function cutoutMediaPipe(source) {
+  await loadScript("https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js");
+  if (typeof SelfieSegmentation === "undefined") throw new Error("mediapipe");
+  const seg = new SelfieSegmentation({ locateFile: f => "https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/" + f });
+  seg.setOptions({ modelSelection: 0 });
+  try {
+    const mask = await withTimeout(new Promise(async (res, rej) => {
+      seg.onResults(r => r && r.segmentationMask ? res(r.segmentationMask) : rej(new Error("mask")));
+      try { await seg.send({ image: source }); } catch(e) { rej(e); }
+    }), 16000);
+    return maskToCutout(source, mask);
+  } finally { try { seg.close && seg.close(); } catch(e) {} }
+}
+async function cutoutBodyPix(source) {
+  await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.2");
+  await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/body-pix@2.0");
+  if (typeof bodyPix === "undefined") throw new Error("bodypix");
+  if (!bodyPixNet) bodyPixNet = await withTimeout(bodyPix.load({ architecture: "MobileNetV1", outputStride: 16, multiplier: .75, quantBytes: 2 }), 20000);
+  const seg = await withTimeout(bodyPixNet.segmentPerson(source, { internalResolution: "medium", segmentationThreshold: .55, scoreThreshold: .2, maxDetections: 1 }), 20000);
+  return maskToCutout(source, seg);
+}
+function makeCutout(img) {
+  const run = async () => {
+    const source = sourceCanvas(img);
+    try { const d = await cutoutMediaPipe(source); if (d) return d; } catch(e) {}
+    try { return await cutoutBodyPix(source); } catch(e) { return ""; }
+  };
+  const result = segmentQueue.then(run, run); segmentQueue = result.catch(() => {}); return result;
 }
 
 /* ---------- Partita singola ---------- */
