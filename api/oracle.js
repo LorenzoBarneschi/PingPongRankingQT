@@ -18,7 +18,8 @@ Regole: un elemento players per OGNI giocatore in classifica, stesso ordine dell
 
 Dati:
 ${summary}`;
-  const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+  const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+  let lastStatus = 0, lastDetail = '';
   let lastError = null;
   for (const model of models) {
     try {
@@ -31,7 +32,7 @@ ${summary}`;
         })
       });
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) { lastError = new Error('gemini_' + r.status); continue; }
+      if (!r.ok) { lastStatus = r.status; lastDetail = String(data?.error?.message || data?.error?.status || '').slice(0, 300); console.error('oracle_upstream_error', model, lastStatus, lastDetail); lastError = new Error('gemini_' + r.status); continue; }
       const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n').trim();
       if (!text) { lastError = new Error('empty'); continue; }
       let analysis;
@@ -42,8 +43,9 @@ ${summary}`;
       return res.status(200).json({ analysis });
     } catch (e) { lastError = e; }
   }
-  return res.status(502).json({
-    error: 'gemini_error',
-    message: "Google AI Studio non ha risposto correttamente. Riprova tra poco."
-  });
+  const hint = lastStatus === 400 ? 'Controlla che la chiave Google AI Studio sia copiata intera, senza spazi.'
+    : lastStatus === 403 ? 'La chiave non ha accesso a questo modello o al piano gratuito: ricreala in Google AI Studio nel progetto giusto.'
+    : lastStatus === 429 ? 'Limite gratuito Google raggiunto per ora: riprova più tardi.'
+    : 'Google AI Studio non ha risposto correttamente. Riprova tra poco.';
+  return res.status(502).json({ error: 'gemini_error', upstreamStatus: lastStatus, message: hint, detail: lastDetail });
 }
