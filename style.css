@@ -212,3 +212,14 @@ body{background:linear-gradient(180deg,#200e04 0,#07303f 380px,var(--bg) 760px)}
 .hero-copy{padding:calc(252px + env(safe-area-inset-top)) 16px 24px}
 .hero h1{text-shadow:0 2px 0 rgba(43,24,5,.6),0 8px 24px rgba(0,0,0,.72)}
 @media (max-width:390px){.hero{min-height:calc(356px + env(safe-area-inset-top))}.hero-copy{padding-top:calc(238px + env(safe-area-inset-top))}}
+
+/* Header approvato 29/12: racchette in aria, titolo lettering v1 pulito, Home full-bleed */
+html{background:#160903}
+body{background:linear-gradient(180deg,#160903 0,#07303f 520px,var(--bg) 860px)}
+.hero{width:100vw;margin-left:calc(50% - 50vw);margin-top:calc(-1 * env(safe-area-inset-top));height:calc(min(125vw,560px) + env(safe-area-inset-top));min-height:calc(min(125vw,560px) + env(safe-area-inset-top));background:#160903}
+.hero-scene{inset:0;background-size:cover;background-position:center center;transform:none}
+.hero-shade{background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 72%,rgba(10,5,1,.22) 88%,rgba(6,22,29,.72) 100%)}
+.hero-copy{position:absolute;left:0;right:0;bottom:2.6%;z-index:2;padding:0;text-align:center;pointer-events:none}
+.hero h1{margin:0;line-height:0}
+.hero-title-img{display:block;width:min(96vw,540px);aspect-ratio:1940/389;margin:0 auto;background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 5px 7px rgba(0,0,0,.62)) drop-shadow(0 14px 24px rgba(0,0,0,.48))}
+@media (min-width:700px){.hero{height:calc(560px + env(safe-area-inset-top));min-height:calc(560px + env(safe-area-inset-top))}}
