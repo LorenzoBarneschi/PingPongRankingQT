@@ -21,10 +21,12 @@
 </head>
 <body>
 <header class="hero">
-  <div class="lights" aria-hidden="true"></div>
-  <span class="hero-paddle ic-arena" aria-hidden="true"></span>
-  <h1>Ping Pong QT</h1>
-  <p class="sign">Il Capannone</p>
+  <div class="hero-scene" aria-hidden="true"></div>
+  <div class="hero-shade" aria-hidden="true"></div>
+  <div class="hero-copy">
+    <h1>Ping Pong QT</h1>
+    <p class="sign"><span aria-hidden="true">✦</span> Il Capannone <span aria-hidden="true">✦</span></p>
+  </div>
 </header>
 <div id="sync-banner" role="status" aria-live="polite"></div>
 <main>
@@ -79,7 +81,7 @@
     <select id="edit-player"></select>
     <div class="row"><input id="edit-name" placeholder="Nuovo nome"><button class="secondary" id="btn-rename" type="button">Salva</button></div>
     <div class="admin-zone">
-      <p class="hint">Zona delicata: le azioni qui sotto chiedono conferma doppia. Il vecchio PIN non è una vera serratura e non viene più usato come tale.</p>
+      <p class="hint">Zona delicata: le azioni qui sotto chiedono conferma doppia.</p>
       <label for="delete-player">Elimina giocatore</label>
       <div class="row"><select id="delete-player"></select><button class="danger" id="btn-delete-player" type="button">Elimina</button></div>
       <button class="secondary wide" id="btn-recalculate" type="button">Ricalcola Elo da zero (anteprima sicura)</button>
@@ -142,7 +144,7 @@
   <div class="card">
     <h3 id="chart-title">Andamento Punti Elo</h3>
     <select id="chart-player" aria-label="Giocatore per il grafico"></select>
-    <canvas id="chart" width="700" height="340"></canvas>
+    <div class="chart-wrap"><canvas id="chart" aria-label="Grafico andamento punti Elo"></canvas></div>
     <div id="legend"></div>
   </div>
   <div class="card">

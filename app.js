@@ -142,11 +142,11 @@ function renderRanking() {
     if (!played) cls += " unranked";
     else if (pos === 1) cls += " r1"; else if (pos === 2) cls += " r2"; else if (pos === 3) cls += " r3";
     else if (pos === playedCount && playedCount >= 4) cls += " rlast";
-    const medal = pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : (pos ? pos + "°" : "—");
+    const medal = pos && pos <= 3 ? `<span class="medal medal-${pos}" aria-label="${pos}° posto"><span>${pos}°</span></span>` : (pos ? pos + "°" : "—");
     return `<div class="${cls}" data-player="${esc(p.id)}" role="button" tabindex="0" aria-label="Scheda di ${esc(p.name)}">
       <span class="pos">${medal}</span>${avatarHtml(p)}
       <span class="rank-main"><span class="rank-name">${esc(p.name)}${p.id === champId ? " 👑" : ""}</span>
-      <span class="rank-meta">${played ? `${p.wins} vittorie · ${p.losses} sconfitte` : "Non ha ancora giocato"}</span></span>
+      <span class="rank-meta">${played ? `<strong>${p.wins}V</strong> · <strong>${p.losses}S</strong><span class="rank-record-label"> vittorie–sconfitte</span>` : "Non ha ancora giocato"}</span></span>
       <span class="rank-pts">${Math.round(p.rating)}<small>punti Elo</small></span></div>`;
   }).join("");
   box.querySelectorAll("[data-player]").forEach(el => {
@@ -910,10 +910,9 @@ function renderChart() {
   chart = new Chart(canvas.getContext("2d"), {
     type: "line",
     data: { labels, datasets: [{ label: p.name, data, borderColor: "#e8b64c", backgroundColor: "rgba(232,182,76,.16)", fill: true, tension: .25, pointRadius: 2.5, pointBackgroundColor: "#f6d488" }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+    options: { responsive: true, maintainAspectRatio: false, resizeDelay: 120, animation: false, plugins: { legend: { display: false } },
       scales: { x: { ticks: { maxTicksLimit: 6 } }, y: { grid: { color: "rgba(255,255,255,.08)" } } } }
   });
-  canvas.style.height = "300px";
 }
 $("chart-player").addEventListener("change", renderChart);
 
