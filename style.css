@@ -223,3 +223,5 @@ body{background:linear-gradient(180deg,#160903 0,#07303f 520px,var(--bg) 860px)}
 .hero h1{margin:0;line-height:0}
 .hero-title-img{display:block;width:min(96vw,540px);aspect-ratio:1940/389;margin:0 auto;background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 5px 7px rgba(0,0,0,.62)) drop-shadow(0 14px 24px rgba(0,0,0,.48))}
 @media (min-width:700px){.hero{height:calc(560px + env(safe-area-inset-top));min-height:calc(560px + env(safe-area-inset-top))}}
+
+.oracle-sphere{filter:none}
