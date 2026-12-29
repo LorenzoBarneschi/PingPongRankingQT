@@ -201,3 +201,14 @@ body{background:linear-gradient(180deg,#0d2027 0,#07303f 340px,var(--bg) 720px)}
 body.tap-pulse #toast{box-shadow:0 0 0 3px rgba(232,182,76,.55),var(--shadow)}
 @media (prefers-reduced-motion:reduce){.cutout-photo{animation:none}}
 @media (max-width:390px){.hero{min-height:calc(326px + env(safe-area-inset-top))}.hero-copy{padding-top:calc(156px + env(safe-area-inset-top))}.sign{padding:12px 18px 13px;gap:9px}.sign-text{font-size:1rem;letter-spacing:2px}}
+
+
+/* Header realistico 29/12: scena piena, insegna integrata appesa alla trave */
+html{background:#200e04}
+body{background:linear-gradient(180deg,#200e04 0,#07303f 380px,var(--bg) 760px)}
+.hero{width:100vw;margin-left:calc(50% - 50vw);margin-top:calc(-1 * env(safe-area-inset-top));min-height:calc(372px + env(safe-area-inset-top));background:#200e04}
+.hero-scene{inset:0;background-position:center 40%;transform:none}
+.hero-shade{background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 58%,rgba(24,12,3,.34) 82%,rgba(6,22,29,.94) 100%)}
+.hero-copy{padding:calc(252px + env(safe-area-inset-top)) 16px 24px}
+.hero h1{text-shadow:0 2px 0 rgba(43,24,5,.6),0 8px 24px rgba(0,0,0,.72)}
+@media (max-width:390px){.hero{min-height:calc(356px + env(safe-area-inset-top))}.hero-copy{padding-top:calc(238px + env(safe-area-inset-top))}}

@@ -1,5 +1,5 @@
 /* Ping Pong QT: guscio app offline. Dati Firestore e Oracolo sempre da rete. */
-const CACHE = 'ping-pong-qt-v4';
+const CACHE = 'ping-pong-qt-v5';
 const SHELL = ['.', 'index.html', 'style.css', 'app.js', 'manifest.json',
   'icons.css'];
 self.addEventListener('install', e => {
