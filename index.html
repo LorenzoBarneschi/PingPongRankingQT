@@ -1,259 +1,178 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Ping Pong Ranking QT</title>
-    <link rel="apple-touch-icon" href="icon.png">
-    <link rel="icon" type="image/png" href="icon.png">
-    <link rel="manifest" href="manifest.json">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Righteous&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ping Pong Ranking QT</title>
+<meta name="theme-color" content="#06222e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ping Pong QT">
+<meta name="description" content="Ping Pong Ranking QT — classifica Elo, tornei e Oracolo del Capannone">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Righteous&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="/api/icon">
+<link rel="apple-touch-icon" href="/api/icon">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="icons.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
-    <div class="main-top-banner"><h1>Ping Pong QT</h1></div>
-
-    <main>
-        <!-- VISTA 1: ARENA -->
-        <div id="view-arena" class="view active-view">
-            <div class="view-header"><h2>🏓 L'Arena</h2><p class="subtitle">La Battaglia in Diretta</p></div>
-            
-            <section class="card">
-                <h2>🏆 Classifica Live</h2>
-                <div class="table-container">
-                    <table id="ranking-table">
-                        <thead><tr><th>Pos</th><th>Giocatore</th><th>Punti</th><th>V-S</th></tr></thead>
-                        <tbody id="ranking-list"><tr><td colspan="4">Caricamento...</td></tr></tbody>
-                    </table>
-                </div>
-            </section>
-
-            <section class="card">
-                <h2>⚔️ Partita Singola (No Torneo)</h2>
-                <form id="match-form">
-                    <div class="players-inputs">
-                        <div><label>Vincitore</label><select id="winner" required></select></div>
-                        <div><label>Sconfitto</label><select id="loser" required></select></div>
-                    </div>
-                    <div class="match-details">
-                        <div><label>Punti Vinc.</label><input type="number" id="score-winner" min="0" required></div>
-                        <div><label>Punti Sconf.</label><input type="number" id="score-loser" min="0" required></div>
-                    </div>
-                    <div>
-                        <label>Data e Ora Partita</label>
-                        <div style="display: flex; gap: 10px;">
-                            <input type="datetime-local" id="match-date" required style="flex: 1; min-width: 0; box-sizing: border-box;">
-                            <button type="button" id="btn-now" class="btn-secondary" style="width: auto; padding: 0 15px; flex-shrink: 0;">Adesso</button>
-                        </div>
-                    </div>
-                    <div>
-                        <label>Formato</label>
-                        <select id="format" required>
-                            <option value="11">Singola a 11 pt</option>
-                            <option value="21">Singola a 21 pt</option>
-                            <option value="bo3_11">Bo3 (a 11 pt)</option>
-                            <option value="custom">⚙️ Personalizzata</option>
-                        </select>
-                    </div>
-                    <div id="custom-format-details" style="display: none; background: var(--input-bg); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color);">
-                        <div style="display: flex; gap: 10px;">
-                            <div><label>Set (Es. 5)</label><input type="number" id="custom-sets" min="1" value="1"></div>
-                            <div><label>Pti a Set</label><input type="number" id="custom-points" min="1" value="11"></div>
-                        </div>
-                    </div>
-                    <div><label>Note</label><input type="text" id="match-notes" placeholder="Es. Vento forte..."></div>
-                    <button type="submit" id="save-match-btn">Salva Risultato</button>
-                </form>
-            </section>
-            
-            <section class="card" style="border: 2px solid #ccc;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                    <h2 style="margin: 0;">⚙️ Gestione Sistema</h2>
-                    <button id="btn-admin-login" style="background: transparent; color: #888; font-size: 1.5rem; padding: 0; box-shadow: none; width: auto; height: auto;">🔒</button>
-                </div>
-
-                <form id="player-form" style="margin-bottom: 25px; border-bottom: 1px solid #eee; padding-bottom: 15px;">
-                    <label>Aggiungi Nuovo Giocatore</label>
-                    <input type="text" id="new-player-name" placeholder="Nome nuovo giocatore..." required>
-                    <button type="submit" class="btn-secondary">Aggiungi Giocatore</button>
-                </form>
-
-                <form id="edit-player-form" style="margin-bottom: 15px;">
-                    <label>Modifica Nome / Emoji (Mantiene Stats)</label>
-                    <select id="edit-player-select" required><option value="">Seleziona giocatore...</option></select>
-                    <input type="text" id="edit-player-name" placeholder="Nuovo nome + Emoji (es. Marco 🦁)" required>
-                    <button type="submit" class="btn-secondary" style="background-color: #2a9d8f;">Salva Modifica</button>
-                </form>
-
-                <div class="delete-section admin-only" style="margin-top: 25px; border-top: 1px solid #eee; padding-top: 15px;">
-                    <label>Elimina Giocatore (Irreversibile)</label>
-                    <div style="display: flex; gap: 10px; width: 100%;">
-                        <select id="delete-player-select" style="flex: 2;"><option value="">Seleziona...</option></select>
-                        <button id="delete-player-btn" class="btn-danger" style="flex: 1; margin: 0;">Elimina</button>
-                    </div>
-                </div>
-                <div class="reset-section admin-only" style="margin-top: 20px; text-align: center; border-top: 1px dashed #ccc; padding-top: 15px; display:flex; flex-direction:column; gap:10px;">
-                    <button id="btn-recalculate-elo" style="background-color: var(--secondary-color); color: white; border: none; font-size: 0.85rem; padding: 12px;">🔄 RICALCOLA ELO DA ZERO</button>
-                    <button id="btn-hard-reset" style="background-color: transparent; color: var(--danger-color); border: 1px solid var(--danger-color); font-size: 0.8rem; padding: 10px; box-shadow:none;">⚠️ AZZERA TUTTO (PUNTI E STORICO)</button>
-                </div>
-            </section>
-        </div>
-
-        <!-- VISTA 2: STORICO -->
-        <div id="view-history" class="view">
-            <div class="view-header"><h2>📜 Lo Storico</h2><p class="subtitle">Partite e Tornei registrati</p></div>
-            <section class="card">
-                <div class="admin-only" style="text-align: right; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #eee;">
-                    <button id="btn-clear-history" style="background: transparent; color: var(--danger-color); font-size: 0.8rem; padding: 5px; box-shadow: none;">🗑️ Svuota Tutto lo Storico</button>
-                </div>
-                <div id="history-list"><p>Caricamento storico...</p></div>
-            </section>
-        </div>
-
-        <!-- VISTA 3: STATISTICHE E AI -->
-        <div id="view-stats" class="view">
-            <div class="view-header"><h2>📊 Statistiche</h2><p class="subtitle">L'Oracolo e i Numeri</p></div>
-            <section class="card">
-                <h2>📅 Giocatore del Mese</h2>
-                <select id="month-select" style="margin-bottom: 15px;"><option value="">Caricamento mesi...</option></select>
-                <div id="monthly-leaderboard"><p style="text-align:center; color: #888;">Seleziona un mese.</p></div>
-            </section>
-            <section class="card">
-                <h2>⚔️ Testa a Testa</h2>
-                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-                    <select id="h2h-p1"><option value="">Giocatore 1</option></select><span style="align-self: center; font-weight: bold; color: var(--secondary-color);">VS</span><select id="h2h-p2"><option value="">Giocatore 2</option></select>
-                </div>
-                <div id="h2h-result" style="text-align: center; font-size: 0.9rem; color: #666;">Seleziona due giocatori.</div>
-                <p id="h2h-narrative" style="margin-top: 15px; font-style: italic; font-size: 0.9rem; color: var(--text-color); text-align: center; border-top: 1px solid var(--border-color); padding-top: 10px; display: none;"></p>
-            </section>
-            <section class="card" style="border: 2px solid var(--primary-color);">
-                <h2>🔍 L'Oracolo & Palmarès</h2>
-                <select id="stats-player-select" style="margin-bottom: 15px;"><option value="general">📊 Statistiche Generali (Gruppo)</option></select>
-                
-                <div id="epic-title-container" style="text-align: center; margin-bottom: 15px; display: none;">
-                    <span id="player-epic-title" style="color: white; padding: 5px 15px; border-radius: 20px; font-weight: bold; font-size: 0.9rem; text-transform: uppercase; box-shadow: 0 4px 10px rgba(0,0,0,0.2); font-family: 'Righteous', sans-serif; letter-spacing: 1px;">Il Titolo</span>
-                </div>
-                <p id="ai-comment">Sto analizzando i dati...</p>
-                <div id="extra-stats" class="extra-stats-container"></div>
-                <div id="extended-stats" style="margin-top: 15px; display: none; flex-direction: column; gap: 10px;"></div>
-            </section>
-            
-            <section class="card chart-wrapper" id="chart-container-line">
-                <h2 id="chart-title-line">📈 Andamento Punti</h2>
-                <div class="canvas-container"><canvas id="rankingChart"></canvas></div>
-            </section>
-            
-            <section class="card chart-wrapper" id="chart-container-pie" style="display:none;">
-                <h2>🎯 Win Rate</h2>
-                <!-- IL NUMERO DELLA PERCENTUALE QUI -->
-                <div id="wr-text-display" style="text-align:center; font-size: 1.8rem; font-weight: 800; color: var(--primary-color); margin-bottom: 5px; font-family: 'Righteous', cursive;"></div>
-                <div class="canvas-container" style="max-height: 250px;"><canvas id="winRateChart"></canvas></div>
-            </section>
-        </div>
-
-        <!-- VISTA 4: TORNEI -->
-        <div id="view-tournaments" class="view">
-            <div class="view-header"><h2>👑 I Tornei</h2><p class="subtitle">La via per la Gloria</p></div>
-            
-            <section id="tour-setup-section" class="card">
-                <h2>Crea Nuovo Torneo</h2>
-                <p style="font-size: 0.85rem; color: #666; margin-bottom: 15px;">Buy-in: <strong>0.5%</strong> dei punti. Da 4 a 8 giocatori.</p>
-                
-                <div>
-                    <label>Data e Ora Torneo</label>
-                    <div style="display: flex; gap: 10px; margin-bottom: 15px; width: 100%;">
-                        <input type="datetime-local" id="tour-date" required style="flex: 1; min-width: 0; box-sizing: border-box;">
-                        <button type="button" id="btn-tour-now" class="btn-secondary" style="width: auto; padding: 0 15px; flex-shrink: 0;">Adesso</button>
-                    </div>
-                </div>
-
-                <label>Partecipanti Selezionati</label>
-                <div id="tournament-players-checkboxes" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; background: var(--input-bg); padding: 10px; border-radius: 12px; max-height: 200px; overflow-y: auto; border: 1px solid var(--border-color);"></div>
-                
-                <label>Modalità Torneo</label>
-                <select id="tour-mode" style="margin-bottom: 20px;">
-                    <option value="auto">🏆 Tabellone Magico (Automatico, Live)</option>
-                    <option value="manual">✍️ Torneo Manuale (Partite del passato)</option>
-                </select>
-
-                <button id="btn-start-tournament" class="btn-secondary" style="width: 100%;">Genera e Preleva Quote</button>
-            </section>
-
-            <section id="active-tournament-section" class="card" style="display: none; border: 2px solid #d4af37; padding-top: 10px;">
-                <div style="text-align: right; margin-bottom: 10px;"><button id="btn-cancel-active-tour" class="admin-only" style="background: transparent; color: var(--danger-color); font-size: 0.8rem; padding: 5px; box-shadow: none;">❌ Annulla Torneo e Rimborsa</button></div>
-                
-                <h2 style="color: #d4af37; text-align: center; margin-bottom: 5px;">🏆 Torneo in Corso</h2>
-                <div style="background: var(--input-bg); padding: 10px; border-radius: 8px; margin-bottom: 20px; text-align: center; border: 1px solid #d4af37;">
-                    <span style="font-size: 0.85rem; color: #888; text-transform: uppercase;">Montepremi in palio</span><br>
-                    <strong style="font-size: 1.5rem; color: #d4af37;" id="tour-pot">0</strong><span style="color: #d4af37;"> pt</span>
-                </div>
-                
-                <div id="tour-auto-ui" style="display: none;">
-                    <h3 style="font-size: 1rem; color: var(--secondary-color); text-align: center; margin-bottom: 10px;">Il Tabellone</h3>
-                    <p style="text-align:center; font-size:0.8rem; color:#888; margin-bottom: 15px;">Clicca sui match col bordo rosso per giocare.</p>
-                    <div class="bracket-wrapper" id="bracket-container"></div>
-                </div>
-
-                <div id="tour-manual-ui" style="display: none;">
-                    <h3 style="font-size: 1rem; color: var(--secondary-color); margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 5px;">➕ Aggiungi Match Libero</h3>
-                    <form id="tour-match-form" style="background: var(--bg-color); padding: 15px; border-radius: 12px; margin-bottom: 25px;">
-                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-                            <div style="flex:1;"><label>Vincitore</label><select id="tour-winner" required></select></div>
-                            <div style="flex:1;"><label>Sconfitto</label><select id="tour-loser" required></select></div>
-                        </div>
-                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-                            <div style="flex:1;"><label>Punti V.</label><input type="number" id="tour-score-winner" min="0" required></div>
-                            <div style="flex:1;"><label>Punti S.</label><input type="number" id="tour-score-loser" min="0" required></div>
-                        </div>
-                        <button type="submit" style="padding: 10px; font-size: 0.95rem;">Registra Partita</button>
-                    </form>
-                    <div id="manual-matches-list" style="font-size: 0.85rem; background: var(--input-bg); padding:10px; border-radius:8px; margin-bottom:20px;">Nessuna partita giocata.</div>
-                </div>
-
-                <div id="tour-completion-zone" style="border-top: 2px dashed #d4af37; padding-top: 20px; display: none;">
-                    <h3 style="color: #d4af37; text-align: center; margin-bottom: 15px;">👑 Premiazione Finale</h3>
-                    <div id="auto-podium-text" style="display:none; text-align:center; font-weight:bold; margin-bottom: 15px; font-size: 1.1rem; line-height: 1.6;"></div>
-                    <div id="manual-podium-selects" style="display:none;">
-                        <select id="tour-1st" style="margin-bottom:10px;"><option value="">🥇 1° Classificato (60%)</option></select>
-                        <select id="tour-2nd" style="margin-bottom:10px;"><option value="">🥈 2° Classificato (30%)</option></select>
-                        <select id="tour-3rd" style="margin-bottom:15px;"><option value="">🥉 3° Classificato (10%)</option></select>
-                    </div>
-                    <button id="btn-finish-tournament" style="width: 100%; background-color: #d4af37; color: #000; box-shadow: 0 4px 15px rgba(212,175,55,0.4);">Distribuisci Jackpot e Concludi</button>
-                </div>
-            </section>
-        </div>
-    </main>
-
-    <div id="match-modal" class="modal-overlay">
-        <div class="modal-content">
-            <h3 id="modal-match-title" style="color: var(--primary-color); margin-bottom: 15px; text-align:center;">Turno</h3>
-            <form id="modal-form">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; font-weight:bold;">
-                    <span id="modal-p1-name" style="flex:1; text-align:right;">P1</span>
-                    <span style="margin: 0 15px; color:#888;">VS</span>
-                    <span id="modal-p2-name" style="flex:1; text-align:left;">P2</span>
-                </div>
-                <div style="display:flex; justify-content:space-between; gap:20px; margin-bottom:20px;">
-                    <input type="number" id="modal-s1" min="0" required style="text-align:center; font-size:1.2rem; box-sizing: border-box; max-width: 100%;">
-                    <input type="number" id="modal-s2" min="0" required style="text-align:center; font-size:1.2rem; box-sizing: border-box; max-width: 100%;">
-                </div>
-                <div style="display:flex; gap:10px;">
-                    <button type="button" id="modal-btn-close" style="background:#888; flex:1; box-shadow:none;">Annulla</button>
-                    <button type="submit" style="flex:2;">Salva e Avanza</button>
-                </div>
-            </form>
-        </div>
+<header class="hero">
+  <div class="lights" aria-hidden="true"></div>
+  <span class="hero-paddle ic-arena" aria-hidden="true"></span>
+  <h1>Ping Pong QT</h1>
+  <p class="sign">Il Capannone</p>
+</header>
+<div id="sync-banner" role="status" aria-live="polite"></div>
+<main>
+<section id="view-arena" class="view active">
+  <h2 class="title"><span class="ic ic-arena" aria-hidden="true"></span>L'Arena</h2>
+  <p class="sub">LA BATTAGLIA IN DIRETTA</p>
+  <div class="card">
+    <h3><span class="ic ic-trophy" aria-hidden="true"></span>Classifica Live</h3>
+    <div id="ranking"><p class="hint">Caricamento…</p></div>
+    <div class="row share-row">
+      <button class="secondary" id="btn-share-ranking" type="button">Condividi classifica</button>
+      <button class="secondary" id="btn-save-ranking" type="button">Salva foto</button>
     </div>
+  </div>
+  <div class="card" id="match-card">
+    <h3><span class="ic ic-swords" aria-hidden="true"></span>Registra Partita</h3>
+    <div class="grid2">
+      <div><label for="p1">Sfidante 1</label><select id="p1"></select></div>
+      <div><label for="p2">Sfidante 2</label><select id="p2"></select></div>
+    </div>
+    <div class="grid2 scores">
+      <div><label>Punti 1</label><div class="stepper"><button type="button" data-step="score1,-1" aria-label="Meno un punto sfidante 1">−</button><input id="score1" type="number" inputmode="numeric" value="11" min="0"><button type="button" data-step="score1,1" aria-label="Più un punto sfidante 1">+</button></div></div>
+      <div><label>Punti 2</label><div class="stepper"><button type="button" data-step="score2,-1" aria-label="Meno un punto sfidante 2">−</button><input id="score2" type="number" inputmode="numeric" value="7" min="0"><button type="button" data-step="score2,1" aria-label="Più un punto sfidante 2">+</button></div></div>
+    </div>
+    <p id="match-preview" class="preview" aria-live="polite"></p>
+    <label for="format">Formato</label>
+    <select id="format">
+      <option value="11">Singola a 11 punti</option>
+      <option value="21">Singola a 21 punti</option>
+      <option value="bo3_11">Bo3 (set a 11, vince chi ne prende 2)</option>
+      <option value="custom">Personalizzata</option>
+    </select>
+    <div id="custom-format" class="custom-box" hidden>
+      <div class="grid2">
+        <div><label for="custom-sets">Set da vincere</label><input id="custom-sets" type="number" inputmode="numeric" min="1" max="9" value="1"></div>
+        <div><label for="custom-points">Punti a set</label><input id="custom-points" type="number" inputmode="numeric" min="2" max="99" value="11"></div>
+      </div>
+      <p class="hint">Nei campi Punti 1 e Punti 2 metti i set vinti da ciascuno.</p>
+    </div>
+    <label for="match-date">Data e ora</label>
+    <div class="row"><input id="match-date" type="datetime-local"><button class="secondary" id="btn-now" type="button">Adesso</button></div>
+    <label for="match-note">Nota facoltativa (la legge l'Oracolo)</label>
+    <input id="match-note" maxlength="240" placeholder="Es. rimonta epica, vento, rivincita…">
+    <div class="row"><button class="secondary" id="btn-rematch" type="button">↻ Rivincita / stessi sfidanti</button></div>
+    <button class="primary" id="btn-save-match" type="button">Salva Partita</button>
+  </div>
+  <details class="card" id="system-card">
+    <summary><span class="ic ic-gear" aria-hidden="true"></span>Gestione Sistema</summary>
+    <label for="new-player">Nuovo giocatore</label>
+    <div class="row"><input id="new-player" placeholder="Nome + emoji"><button class="secondary" id="btn-add-player" type="button">Aggiungi</button></div>
+    <label for="edit-player">Rinomina giocatore</label>
+    <select id="edit-player"></select>
+    <div class="row"><input id="edit-name" placeholder="Nuovo nome"><button class="secondary" id="btn-rename" type="button">Salva</button></div>
+    <div class="admin-zone">
+      <p class="hint">Zona delicata: le azioni qui sotto chiedono conferma doppia. Il vecchio PIN non è una vera serratura e non viene più usato come tale.</p>
+      <label for="delete-player">Elimina giocatore</label>
+      <div class="row"><select id="delete-player"></select><button class="danger" id="btn-delete-player" type="button">Elimina</button></div>
+      <button class="secondary wide" id="btn-recalculate" type="button">Ricalcola Elo da zero (anteprima sicura)</button>
+      <button class="secondary wide" id="btn-export" type="button">Esporta backup dati (JSON)</button>
+    </div>
+  </details>
+</section>
 
-    <nav class="bottom-nav">
-        <button id="nav-arena" class="nav-btn active">🏓<span>Arena</span></button>
-        <button id="nav-tournaments" class="nav-btn">👑<span>Tornei</span></button>
-        <button id="nav-history" class="nav-btn">📜<span>Storico</span></button>
-        <button id="nav-stats" class="nav-btn">📊<span>Stats</span></button>
-    </nav>
+<section id="view-tournaments" class="view">
+  <span class="trophy-hero ic-trophy" aria-hidden="true"></span>
+  <h2 class="title"><span class="ic ic-crown" aria-hidden="true"></span>I Tornei</h2>
+  <p class="sub">LA VIA PER LA GLORIA</p>
+  <div class="card" id="tour-setup">
+    <h3>Crea Torneo</h3>
+    <p class="hint">Quota: 0,5% dei punti Elo. Montepremi ai primi tre: 60% · 30% · 10%. Da 4 a 8 giocatori.</p>
+    <label for="tour-date">Data e ora</label>
+    <div class="row"><input id="tour-date" type="datetime-local"><button class="secondary" id="btn-tour-now" type="button">Adesso</button></div>
+    <label>Partecipanti</label>
+    <div id="tour-players" class="checks"></div>
+    <label for="tour-mode">Modalità</label>
+    <select id="tour-mode">
+      <option value="auto">Tabellone automatico (live)</option>
+      <option value="manual">Manuale (torneo del passato)</option>
+    </select>
+    <button class="primary" id="btn-create-tour" type="button">Crea Torneo e Preleva Quote</button>
+  </div>
+  <div id="active-tour"></div>
+</section>
 
-    <script type="module" src="app.js"></script>
+<section id="view-history" class="view">
+  <h2 class="title"><span class="ic ic-scroll" aria-hidden="true"></span>Lo Storico</h2>
+  <p class="sub">PARTITE E TORNEI REGISTRATI</p>
+  <div class="card">
+    <input id="history-search" type="search" placeholder="Cerca giocatore, nota, torneo…" aria-label="Cerca nello storico">
+    <div id="history"><p class="hint">Caricamento storico…</p></div>
+  </div>
+</section>
+
+<section id="view-stats" class="view">
+  <h2 class="title"><span class="ic ic-chart" aria-hidden="true"></span>Statistiche</h2>
+  <p class="sub">L'ORACOLO E I NUMERI</p>
+  <div class="card oracle">
+    <span class="oracle-sphere ic-oracle" aria-hidden="true"></span>
+    <h3>L'Oracolo</h3>
+    <div id="oracle-text">Nessuna analisi ancora. Chiedi una nuova analisi quando vuoi il responso.</div>
+    <p class="hint" id="oracle-date"></p>
+    <button class="primary" id="btn-oracle" type="button">Chiedi una nuova analisi</button>
+    <div id="oracle-players"></div>
+  </div>
+  <div class="card">
+    <h3>Giocatore del Mese</h3>
+    <select id="month-select" aria-label="Mese"></select>
+    <div id="monthly"></div>
+  </div>
+  <div class="card">
+    <h3>Testa a Testa</h3>
+    <div class="grid2"><select id="h2h1" aria-label="Giocatore 1"></select><select id="h2h2" aria-label="Giocatore 2"></select></div>
+    <div id="h2h"></div>
+  </div>
+  <div class="card">
+    <h3 id="chart-title">Andamento Punti Elo</h3>
+    <select id="chart-player" aria-label="Giocatore per il grafico"></select>
+    <canvas id="chart" width="700" height="340"></canvas>
+    <div id="legend"></div>
+  </div>
+  <div class="card">
+    <h3>Palmarès e Curiosità</h3>
+    <select id="stats-player" aria-label="Giocatore per le statistiche"></select>
+    <div id="extra-stats"></div>
+  </div>
+</section>
+</main>
+<button id="fab" type="button" aria-label="Registra una nuova partita"><span class="nav-ic ic-arena" aria-hidden="true"></span>+ Partita</button>
+<nav aria-label="Sezioni">
+  <button data-view="arena" class="active" type="button"><span class="nav-ic ic-arena" aria-hidden="true"></span>Arena</button>
+  <button data-view="tournaments" type="button"><span class="nav-ic ic-crown" aria-hidden="true"></span>Tornei</button>
+  <button data-view="history" type="button"><span class="nav-ic ic-scroll" aria-hidden="true"></span>Storico</button>
+  <button data-view="stats" type="button"><span class="nav-ic ic-chart" aria-hidden="true"></span>Statistiche</button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="modal" class="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+    <div class="row"><button class="secondary" id="modal-close" type="button">Annulla</button><button class="primary" id="modal-save" type="button">Salva</button></div>
+  </div>
+</div>
+<div id="player-sheet" class="modal" hidden>
+  <div class="modal-box sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-name">
+    <button class="sheet-close" id="sheet-close" type="button" aria-label="Chiudi scheda">✕</button>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+<script type="module" src="app.js"></script>
 </body>
 </html>
